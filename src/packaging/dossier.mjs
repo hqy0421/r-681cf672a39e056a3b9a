@@ -62,10 +62,40 @@ function sheets(record) {
 }
 
 function rules(record) {
-  const observations = record.atlas.observations.filter(row => row.used || row.matches > 0);
-  return table('Observed rules', ['Source file', 'Line', 'Selector', 'CDP use', 'Terminal DOM matches'], observations.map(row => [
-    row.file, row.line, row.label, row.used ? 'Observed' : 'No use observed', row.matches,
+  const observations = record.atlas.observations.filter(row => row.used || row.matches > 0 || row.pseudoHosts);
+  return table('Observed rules', ['Source file', 'Line', 'Selector', 'CDP use', 'Hosts', 'Terminal DOM matches'], observations.map(row => [
+    row.file, row.line, row.label, row.used ? 'Observed' : 'No use observed',
+    row.pseudoHosts ? row.hosts : null,
+    row.matches,
   ]));
+}
+
+const pseudoStatus = {
+  matched: 'Generated as declared',
+  empty: 'Generated but empty',
+  absent: 'Not generated',
+  undetermined: 'Generated, content not literal',
+  different: 'Generated other content',
+};
+
+function pseudoHosts(record) {
+  const rows = [];
+  for (const observation of record.atlas.observations) {
+    for (const pseudo of observation.pseudos ?? []) {
+      for (const host of pseudo.hosts) {
+        rows.push([
+          observation.label,
+          host.mark,
+          pseudo.position,
+          pseudo.hostSelector,
+          host.content,
+          host.color,
+          pseudoStatus[host.status] ?? host.status,
+        ]);
+      }
+    }
+  }
+  return table('Pseudo-element hosts', ['Rule', 'Host', 'Position', 'Host selector', 'Computed content', 'Colour', 'Result'], rows);
 }
 
 function usageGaps(record) {
@@ -97,6 +127,7 @@ export function recordingDossier(record) {
     timeline(record),
     sheets(record),
     rules(record),
+    pseudoHosts(record),
     usageGaps(record),
     selectedWitnesses(record),
     '</body></html>',

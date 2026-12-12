@@ -86,41 +86,206 @@ export async function playSteps(send, scenario) {
 }
 
 export function matchSelectors(send, selectors) {
-  return evaluate(send, queryList => queryList.map(selector => {
-    try {
-      const matched = [...document.querySelectorAll(selector)];
-      return {
-        selector,
-        count: matched.length,
-        nodes: matched.slice(0, 8).map(node => node.getAttribute('data-mark') ?? node.localName),
-      };
-    } catch {
-      return { selector, count: 0, nodes: [], unsupported: true };
-    }
-  }), selectors);
+  return evaluate(send, queryList => {
+    const labels = (() => {
+      const map = new Map();
+      const counts = new Map();
+      for (const element of document.querySelectorAll('[data-mark]')) {
+        const mark = element.getAttribute('data-mark');
+        const ordinal = (counts.get(mark) ?? 0) + 1;
+        counts.set(mark, ordinal);
+        map.set(element, ordinal === 1 ? mark : mark + '#' + ordinal);
+      }
+      let anonymous = 0;
+      for (const element of document.querySelectorAll('*')) {
+        if (map.has(element)) continue;
+        anonymous++;
+        map.set(element, element.localName + '#' + anonymous);
+      }
+      return map;
+    })();
+
+    const splitTerms = value => {
+      const terms = [];
+      let depth = 0;
+      let quote = null;
+      let start = 0;
+      for (let index = 0; index < value.length; index++) {
+        const character = value[index];
+        if (quote) {
+          if (character === '\\') index++;
+          else if (character === quote) quote = null;
+        } else if (character === '"' || character === "'") {
+          quote = character;
+        } else if (character === '(' || character === '[') {
+          depth++;
+        } else if (character === ')' || character === ']') {
+          depth--;
+        } else if (character === ',' && depth === 0) {
+          const term = value.slice(start, index).trim();
+          if (term) terms.push(term);
+          start = index + 1;
+        }
+      }
+      const term = value.slice(start).trim();
+      if (term) terms.push(term);
+      return terms;
+    };
+
+    const pseudoTail = /^(.*?)::?(before|after)\s*$/i;
+
+    return queryList.map(selector => {
+      const terms = splitTerms(selector);
+      const pseudos = [];
+      const elements = [];
+      const seen = new Set();
+      let unsupported = false;
+      for (const term of terms) {
+        const pseudo = pseudoTail.exec(term);
+        const hostSelector = pseudo ? (pseudo[1].trim() || '*') : term;
+        let hosts;
+        try {
+          hosts = [...document.querySelectorAll(hostSelector)];
+        } catch {
+          unsupported = true;
+          continue;
+        }
+        for (const element of hosts) {
+          if (!seen.has(element)) {
+            seen.add(element);
+            elements.push(element);
+          }
+        }
+        if (!pseudo) continue;
+        const position = pseudo[2].toLowerCase();
+        pseudos.push({
+          position,
+          hostSelector,
+          count: hosts.length,
+          hosts: hosts.slice(0, 20).map(element => {
+            const style = getComputedStyle(element, '::' + position);
+            return {
+              mark: labels.get(element) ?? element.localName,
+              content: style.content,
+              color: style.color,
+              display: style.display,
+              visibility: style.visibility,
+            };
+          }),
+        });
+      }
+      const nodes = elements.slice(0, 8).map(element => labels.get(element) ?? element.localName);
+      return { selector, count: unsupported ? 0 : elements.length, nodes, unsupported, pseudos };
+    });
+  }, selectors);
 }
 
-export function inspectWitnesses(send) {
-  return evaluate(send, properties => {
-    const seen = new Set();
+export function inspectWitnesses(send, selectors = []) {
+  return evaluate(send, (properties, queryList) => {
+    const labels = (() => {
+      const map = new Map();
+      const counts = new Map();
+      for (const element of document.querySelectorAll('[data-mark]')) {
+        const mark = element.getAttribute('data-mark');
+        const ordinal = (counts.get(mark) ?? 0) + 1;
+        counts.set(mark, ordinal);
+        map.set(element, ordinal === 1 ? mark : mark + '#' + ordinal);
+      }
+      let anonymous = 0;
+      for (const element of document.querySelectorAll('*')) {
+        if (map.has(element)) continue;
+        anonymous++;
+        map.set(element, element.localName + '#' + anonymous);
+      }
+      return map;
+    })();
+    const label = element => labels.get(element) ?? element.localName;
+
+    const splitTerms = value => {
+      const terms = [];
+      let depth = 0;
+      let quote = null;
+      let start = 0;
+      for (let index = 0; index < value.length; index++) {
+        const character = value[index];
+        if (quote) {
+          if (character === '\\') index++;
+          else if (character === quote) quote = null;
+        } else if (character === '"' || character === "'") {
+          quote = character;
+        } else if (character === '(' || character === '[') {
+          depth++;
+        } else if (character === ')' || character === ']') {
+          depth--;
+        } else if (character === ',' && depth === 0) {
+          const term = value.slice(start, index).trim();
+          if (term) terms.push(term);
+          start = index + 1;
+        }
+      }
+      const term = value.slice(start).trim();
+      if (term) terms.push(term);
+      return terms;
+    };
+    const pseudoTail = /^(.*?)::?(before|after)\s*$/i;
+
     const witnesses = [];
+    const round = number => Math.round(number * 10) / 10;
+    const recorded = new Set();
+    const recordPseudo = (element, position) => {
+      const key = element;
+      const token = position + ':' + (key ? label(key) : '');
+      if (recorded.has(token)) return;
+      recorded.add(token);
+      const pseudoStyle = getComputedStyle(element, '::' + position);
+      const content = pseudoStyle.content;
+      if (content === 'none' || content === 'normal' || content === undefined) return;
+      witnesses.push({
+        mark: label(element) + '::' + position,
+        kind: 'pseudo',
+        host: label(element),
+        position,
+        styles: {
+          content,
+          color: pseudoStyle.color,
+          backgroundColor: pseudoStyle.backgroundColor,
+          fontSize: pseudoStyle.fontSize,
+          fontWeight: pseudoStyle.fontWeight,
+          display: pseudoStyle.display,
+          visibility: pseudoStyle.visibility,
+          opacity: pseudoStyle.opacity,
+        },
+        box: { width: null, height: null },
+        text: content,
+      });
+    };
     for (const element of document.querySelectorAll('[data-mark]')) {
-      const mark = element.getAttribute('data-mark');
-      if (seen.has(mark)) continue;
-      seen.add(mark);
+      const mark = label(element);
       const style = getComputedStyle(element);
       const box = element.getBoundingClientRect();
-      const styles = Object.fromEntries(properties.map(key => [key, style[key]]));
-      const round = number => Math.round(number * 10) / 10;
       witnesses.push({
         mark,
-        styles,
+        styles: Object.fromEntries(properties.map(key => [key, style[key]])),
         box: { width: round(box.width), height: round(box.height) },
         text: element.textContent.trim().replace(/\s+/g, ' ').slice(0, 120),
       });
+      for (const position of ['before', 'after']) recordPseudo(element, position);
+    }
+    for (const selector of queryList) {
+      for (const term of splitTerms(selector)) {
+        const pseudo = pseudoTail.exec(term);
+        if (!pseudo) continue;
+        let hosts;
+        try {
+          hosts = [...document.querySelectorAll(pseudo[1].trim() || '*')];
+        } catch {
+          continue;
+        }
+        for (const element of hosts) recordPseudo(element, pseudo[2].toLowerCase());
+      }
     }
     return witnesses;
-  }, witnessProperties);
+  }, witnessProperties, selectors);
 }
 
 export function pageFacts(send) {

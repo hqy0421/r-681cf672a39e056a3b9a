@@ -93,7 +93,7 @@ async function observeTarget(target, settings, address, engine, headers, traffic
   const timeline = await playSteps(target.send, settings.scenario);
   const [matches, witnesses, facts, tracking] = await Promise.all([
     matchSelectors(target.send, settings.selectors),
-    inspectWitnesses(target.send),
+    inspectWitnesses(target.send, settings.selectors),
     pageFacts(target.send),
     target.send('CSS.stopRuleUsageTracking'),
   ]);

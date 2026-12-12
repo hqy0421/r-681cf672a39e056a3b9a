@@ -17,6 +17,8 @@ function evidenceIndex(runs) {
         used: observation.used,
         loaded: observation.loaded,
         matches: observation.matches,
+        hosts: observation.hosts ?? null,
+        pseudoHosts: observation.pseudoHosts ?? false,
       });
       byRule.set(observation.id, row);
     }
@@ -59,6 +61,8 @@ export function makeMatrix(version, runs) {
     const observations = byRule.get(rule.id) ?? [];
     const used = scopeOf(observations, 'used');
     const loaded = scopeOf(observations, 'loaded');
+    const pseudo = observations.some(row => row.pseudoHosts);
+    const hosts = observations.reduce((most, row) => Math.max(most, row.hosts ?? 0), 0);
     return {
       id: rule.id,
       file: rule.file,
@@ -70,6 +74,8 @@ export function makeMatrix(version, runs) {
       bytes: rule.bytes,
       scenes: used,
       loaded,
+      hosts: pseudo ? hosts : null,
+      pseudo,
       usage: useLabel(used, loaded, scenarios.length, rule.type),
       observations,
     };

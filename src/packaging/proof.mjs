@@ -15,28 +15,91 @@ function addChange(changes, mark, field, original, combined) {
   }
 }
 
+function pseudoKind(styles) {
+  const content = styles?.content;
+  if (content === 'none' || content === 'normal' || content === undefined) return 'absent';
+  return 'present';
+}
+
 export function compareWitnesses(original, combined) {
   const changes = [];
   const byMark = new Map(combined.map(row => [row.mark, row]));
   for (const source of original) {
     const match = byMark.get(source.mark);
     byMark.delete(source.mark);
+    const isPseudo = source.kind === 'pseudo' || source.kind === 'pseudo-missing';
     if (!match) {
-      changes.push({ mark: source.mark, field: 'presence', original: true, combined: false });
+      if (isPseudo) {
+        changes.push({
+          mark: source.mark,
+          host: source.host,
+          position: source.position,
+          field: 'presence',
+          kind: 'disappeared',
+          original: pseudoKind(source.styles),
+          combined: 'absent',
+        });
+      } else {
+        changes.push({ mark: source.mark, field: 'presence', original: true, combined: false });
+      }
       continue;
     }
-    addChange(changes, source.mark, 'text', source.text, match.text);
-    for (const field of Object.keys(source.styles)) {
-      addChange(changes, source.mark, field, source.styles[field], match.styles[field]);
+    if (!isPseudo) {
+      addChange(changes, source.mark, 'text', source.text, match.text);
+    }
+    const fields = new Set([...Object.keys(source.styles), ...Object.keys(match.styles ?? {})]);
+    for (const field of fields) {
+      if (source.styles[field] === match.styles?.[field]) continue;
+      const change = {
+        mark: source.mark,
+        field,
+        original: source.styles[field] ?? null,
+        combined: match.styles?.[field] ?? null,
+      };
+      if (isPseudo) {
+        change.host = source.host;
+        change.position = source.position;
+        if (field === 'content') {
+          change.kind = pseudoChangeKind(source.styles.content, match.styles?.content);
+        }
+      }
+      changes.push(change);
     }
     for (const field of Object.keys(source.box)) {
       addChange(changes, source.mark, field, source.box[field], match.box[field]);
     }
   }
   for (const mark of byMark.keys()) {
-    changes.push({ mark, field: 'presence', original: false, combined: true });
+    const extra = byMark.get(mark);
+    if (extra?.kind === 'pseudo') {
+      changes.push({
+        mark,
+        host: extra.host,
+        position: extra.position,
+        field: 'presence',
+        kind: 'appeared',
+        original: 'absent',
+        combined: pseudoKind(extra.styles),
+      });
+    } else {
+      changes.push({ mark, field: 'presence', original: false, combined: true });
+    }
   }
   return changes;
+}
+
+function pseudoChangeKind(original, combined) {
+  if (pseudoKind({ content: original }) === 'absent' && pseudoKind({ content: combined }) === 'present') {
+    return 'appeared';
+  }
+  if (pseudoKind({ content: original }) === 'present' && pseudoKind({ content: combined }) === 'absent') {
+    return 'disappeared';
+  }
+  const emptyBefore = original === '""' || original === "''";
+  const emptyAfter = combined === '""' || combined === "''";
+  if (emptyBefore && !emptyAfter) return 'filled';
+  if (!emptyBefore && emptyAfter) return 'emptied';
+  return 'changed';
 }
 
 export function compareRequests(plan, delivery, requests) {

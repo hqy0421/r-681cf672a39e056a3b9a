@@ -55,6 +55,13 @@ test('a real Chromium dashboard records usage and serves a proofed split over HT
     const rule = capture.atlas.observations.find(row => row.selector === '.entry-details:not([hidden]) .late-note');
     assert.equal(rule.used, true);
     assert.equal(rule.matches, 0);
+    const dot = capture.atlas.observations.find(row => row.selector === '.availability::before');
+    assert.equal(dot.used, true);
+    assert.equal(dot.pseudoHosts, true);
+    assert.equal(dot.hosts, 1);
+    assert.deepEqual(dot.nodes, ['availability']);
+    assert.deepEqual(dot.pseudos[0].matched, ['availability']);
+    assert.ok(capture.recording.witnesses.some(row => row.mark === 'availability::before' && row.kind === 'pseudo'));
     assert.ok(capture.recording.requests.some(row => row.path.endsWith('/annotation.css') && row.status === 200));
     const matrix = await api('/matrix', { version: 'folio', runs: [entry.run.id, gallery.run.id] });
     assert.deepEqual(matrix.scenarios, ['entry-desk', 'gallery-guide']);
@@ -64,6 +71,9 @@ test('a real Chromium dashboard records usage and serves a proofed split over HT
     assert.equal(proof.pass, true);
     assert.ok(proof.rows.every(row => row.combined.requests.some(item => item.path.startsWith('/bundle/'))));
     assert.ok(proof.rows.every(row => row.combined.styleTransferBytes > 0));
+    const entryProof = proof.rows.find(row => row.scenario === 'entry-desk');
+    assert.ok(entryProof.original.witnesses.some(row => row.mark === 'availability::before'));
+    assert.ok(entryProof.combined.witnesses.some(row => row.mark === 'availability::before'));
     const release = await api('/plans/' + plan.id + '/release');
     assert.equal(release.eligible, true);
     const zip = await fetch(workroom.origin + '/deliveries/' + plan.id + '.zip');

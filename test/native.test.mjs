@@ -75,6 +75,83 @@ test('alignment uses owned source range and separates terminal matches', async (
   assert.equal(run.atlas.summary.usedRules, 1);
 });
 
+test('a used pseudo rule lists the hosts that actually render the dot', async () => {
+  const { catalog, version } = await sample();
+  const sheet = version.sheet('exhibits.css');
+  const rule = sheet.tree.rules.find(item => item.selector === '.availability::before');
+  assert.ok(rule, 'fixture keeps the availability dot rule');
+  const atlas = alignRecording({
+    usage: [{ path: sheet.url, start: rule.start, end: rule.end, used: true, frame: 'pseudo-frame' }],
+    sheets: [{ path: sheet.url }],
+    matches: [{
+      selector: rule.selector,
+      count: 2,
+      nodes: ['availability', 'gallery-accent'],
+      unsupported: false,
+      pseudos: [{
+        position: 'before',
+        hostSelector: '.availability',
+        count: 2,
+        hosts: [
+          { mark: 'availability', content: '"● "', color: 'rgb(11, 104, 82)', display: 'inline', visibility: 'visible' },
+          { mark: 'gallery-accent', content: 'none', color: 'rgb(39, 88, 88)', display: 'block', visibility: 'visible' },
+        ],
+      }],
+    }],
+  }, version);
+  const row = atlas.observations.find(item => item.id === rule.id);
+  assert.equal(row.used, true);
+  assert.equal(row.pseudoHosts, true);
+  assert.equal(row.hosts, 2);
+  assert.equal(row.matches, 1);
+  assert.deepEqual(row.nodes, ['availability']);
+  const [pseudo] = row.pseudos;
+  assert.deepEqual(pseudo.matched, ['availability']);
+  assert.deepEqual(pseudo.absent, ['gallery-accent']);
+  assert.equal(pseudo.generated, 1);
+  assert.equal(atlas.summary.pseudoHosts, 2);
+  assert.equal(atlas.summary.measuredMatches, 1);
+  assert.ok(catalog);
+});
+
+test('proof reports a dot colour change, emptiness, disappearance and position', () => {
+  const host = { mark: 'availability', styles: { display: 'block', color: 'rgb(41, 67, 77)' }, box: { width: 81.6, height: 30 }, text: 'Open' };
+  const dot = (content, color = 'rgb(11, 104, 82)') => ({
+    mark: 'availability::before', kind: 'pseudo', host: 'availability', position: 'before',
+    styles: { content, color, display: 'inline', visibility: 'visible', opacity: '1' },
+    box: { width: null, height: null }, text: content,
+  });
+  const recoloured = compareWitnesses([host, dot('"● "')], [host, dot('"● "', 'rgb(200, 0, 0)')]);
+  assert.deepEqual(recoloured.map(change => change.field), ['color']);
+  assert.equal(recoloured[0].host, 'availability');
+  const emptied = compareWitnesses([host, dot('"● "')], [host, dot('""')]);
+  assert.equal(emptied[0].field, 'content');
+  assert.equal(emptied[0].kind, 'emptied');
+  const gone = compareWitnesses([host, dot('"● "')], [host]);
+  assert.equal(gone[0].field, 'presence');
+  assert.equal(gone[0].kind, 'disappeared');
+  assert.equal(gone[0].position, 'before');
+  const appeared = compareWitnesses([host], [host, dot('"● "')]);
+  assert.equal(appeared[0].kind, 'appeared');
+});
+
+test('proof keeps a shared host before and after positions apart', () => {
+  const host = { mark: 'badge', styles: {}, box: { width: 40, height: 18 }, text: 'Open' };
+  const before = {
+    mark: 'badge::before', kind: 'pseudo', host: 'badge', position: 'before',
+    styles: { content: '"● "', color: 'rgb(0, 0, 0)' }, box: { width: null, height: null }, text: '"● "',
+  };
+  const after = {
+    mark: 'badge::after', kind: 'pseudo', host: 'badge', position: 'after',
+    styles: { content: '" ●"', color: 'rgb(0, 0, 0)' }, box: { width: null, height: null }, text: '" ●"',
+  };
+  const changes = compareWitnesses([host, before, after], [host, before]);
+  assert.equal(changes.length, 1);
+  assert.equal(changes[0].mark, 'badge::after');
+  assert.equal(changes[0].position, 'after');
+  assert.equal(changes[0].kind, 'disappeared');
+});
+
 test('matrix filters scoped rule evidence and checks source identity', async () => {
   const { rule, version, run } = await sample();
   const matrix = makeMatrix(version, [run]);

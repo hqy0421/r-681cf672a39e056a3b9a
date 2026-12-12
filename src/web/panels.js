@@ -84,19 +84,49 @@ export function captureDetail(run) {
       ['Stylesheet transfer', bytes(styleTransferBytes)],
       ['Compressed body bytes', run.recording.stylesheetTransport ? bytes(run.recording.stylesheetTransport.bodyBytes) : '—'],
       ['Unmapped ranges', run.atlas.summary.unboundRanges],
+      ['Pseudo hosts rendered', run.atlas.summary.pseudoHosts],
     ]),
     detail('Scenario timeline', false, timelineTable(timeline)),
     detail('Stylesheet requests', true, requestTable(requests.filter(entry => entry.type === 'Stylesheet'))),
     detail('Used rules and terminal DOM matches', false,
-      table(['Rule', 'Location', 'Browser frames', 'Matches'], used.map(row => [
-        row.label, row.file + ':' + row.line, String(row.frames.length), String(row.matches ?? '—'),
+      table(['Rule', 'Location', 'Browser frames', 'Hosts', 'Rendered'], used.map(row => [
+        row.label, row.file + ':' + row.line, String(row.frames.length),
+        row.pseudoHosts ? String(row.hosts ?? 0) : '—', String(row.matches ?? '—'),
       ]))),
+    pseudoDetail(used),
     evidenceDetail(run.atlas.evidence),
     group([
       link('Open recording JSON', '/api/runs/' + run.id, { target: '_blank' }),
       link('Download recording dossier', '/recordings/' + run.id + '.html', { download: run.id + '.html' }),
     ], 'inline-actions'),
   ]);
+}
+
+const pseudoStatusTerms = {
+  matched: 'Generated as declared',
+  empty: 'Generated but empty',
+  absent: 'Not generated',
+  undetermined: 'Generated; content not literal',
+  different: 'Generated other content',
+};
+
+function pseudoDetail(rows) {
+  const pseudoRows = rows.filter(row => row.pseudoHosts);
+  if (pseudoRows.length === 0) return null;
+  const hosts = pseudoRows.flatMap(row => row.pseudos.flatMap(pseudo => pseudo.hosts.map(host => ({
+    rule: row.label,
+    host: host.mark,
+    position: pseudo.position,
+    selector: pseudo.hostSelector,
+    content: host.content,
+    color: host.color,
+    status: pseudoStatusTerms[host.status] ?? host.status,
+  }))));
+  if (hosts.length === 0) return null;
+  return detail('Generated content on pseudo-element hosts', true,
+    table(['Rule', 'Host', 'Position', 'Host selector', 'Computed content', 'Colour', 'Result'], hosts.map(row => [
+      row.rule, row.host, row.position, row.selector, row.content, row.color, row.status,
+    ])));
 }
 
 function evidenceDetail(evidence) {
@@ -148,13 +178,14 @@ export function matrixView(matrix, openRule) {
       ])),
     ])),
     matrix.rows.length > 0
-      ? table(['Source rule', 'Context', 'Evidence', ...matrix.scenarios], matrix.rows.map(row => [
+      ? table(['Source rule', 'Context', 'Evidence', 'Hosts', ...matrix.scenarios], matrix.rows.map(row => [
         group([
           button(row.label, () => openRule(row.id)),
           label(row.file + ':' + row.line),
         ], 'rule-cell'),
         names(row.context),
         useTerms[row.usage],
+        row.pseudo ? String(row.hosts ?? 0) : '—',
         ...scopeCells(row, matrix.scenarios),
       ]))
       : empty('No rules match these filters.'),
@@ -259,10 +290,24 @@ export function planDetail(plan, reports, release, check, view) {
   ]);
 }
 
+const changeTerms = {
+  appeared: 'Dot appeared',
+  disappeared: 'Dot disappeared',
+  filled: 'Dot became filled',
+  emptied: 'Dot became empty',
+  changed: 'Dot content changed',
+};
+
 function showDifference(rows) {
   if (!rows.length) return empty('Recorded witnesses agree.');
-  return table(['Witness', 'Property', 'Source', 'Combined'], rows.map(change => [
-    change.mark, change.field, String(change.original), String(change.combined),
+  return table(['Witness', 'Host', 'Position', 'Property', 'Change', 'Source', 'Combined'], rows.map(change => [
+    change.mark,
+    change.host ?? '—',
+    change.position ?? '—',
+    change.field,
+    changeTerms[change.kind] ?? (change.field === 'presence' ? 'Removed / added' : ''),
+    String(change.original),
+    String(change.combined),
   ]));
 }
 
