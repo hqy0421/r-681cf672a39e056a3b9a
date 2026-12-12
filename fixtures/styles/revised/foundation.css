@@ -1,0 +1,62 @@
+@import "./annotation.css";
+:root {
+  color-scheme: light;
+  color: #25313d;
+  background: #f4f2ec;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  --ink: #29434d;
+  --signal: #785914;
+  --panel-gap: 24px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+[hidden] { display: none !important; }
+.site-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 64px;
+  padding: 14px max(22px, 5vw);
+  background: #102c33;
+  color: #f7f4e8;
+}
+.wordmark { color: inherit; text-decoration: none; font-weight: 750; }
+.site-head nav { display: flex; flex-wrap: wrap; gap: 12px; }
+.site-head nav a { color: inherit; text-decoration: none; padding: 5px 8px; }
+.site-head nav a[aria-current] { text-decoration: underline; text-underline-offset: 5px; }
+.exhibit { max-width: 1110px; margin: 0 auto; padding: 30px 24px 40px; }
+.stage-intro { margin-bottom: 26px; max-width: 62ch; }
+.stage-intro h1 { margin: 0; font-size: clamp(30px, 5vw, 48px); letter-spacing: -0.04em; }
+.stage-intro p { line-height: 1.4; }
+.kicker { color: #425a55; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 720; }
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--panel-gap, 18px);
+}
+.card { border: 1px solid #b4c2bc; border-radius: 14px; padding: 18px; background: #fffdfa; }
+.card h2 { margin: 0 0 12px; }
+button {
+  color: #f4fbf4;
+  background: #0d5c50;
+  border: 1px solid transparent;
+  font: inherit;
+  border-radius: 7px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+button:hover { background: #0c473d; }
+button:focus-visible { outline: 3px solid #9a6d1f; outline-offset: 3px; }
+.site-foot { padding: 18px 24px 40px; color: #475757; text-align: center; }
+@media (max-width: 650px) {
+  .card-grid { grid-template-columns: 1fr; }
+  .site-head { flex-wrap: wrap; gap: 14px; }
+  .exhibit { padding: 24px 16px; }
+}
+@media print {
+  .site-head { color: #172222; background: white; }
+  .site-foot { padding: 12px; }
+}
+
+.overflow-card { border-color: #9d8861; }

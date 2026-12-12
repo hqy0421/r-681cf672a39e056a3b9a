@@ -1,0 +1,153 @@
+{
+  "title": "North bay style workroom",
+  "versions": [
+    "folio",
+    "revised"
+  ],
+  "styles": [
+    {
+      "file": "foundation.css",
+      "kind": "entry",
+      "label": "Exhibition shell"
+    },
+    {
+      "file": "exhibits.css",
+      "kind": "entry",
+      "label": "Visitor scenes"
+    },
+    {
+      "file": "annotation.css",
+      "kind": "import",
+      "label": "Imported legend typography"
+    },
+    {
+      "file": "mounted.css",
+      "kind": "frame",
+      "label": "Mounted legend document"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "entry-desk",
+      "title": "Entry desk · open then close",
+      "note": "Open group notes, then return to the admission view.",
+      "stage": "entry",
+      "viewport": {
+        "width": 1040,
+        "height": 760
+      },
+      "steps": [
+        {
+          "id": "show-notes",
+          "action": "click",
+          "target": "toggle-details"
+        },
+        {
+          "id": "read-notes",
+          "action": "settle",
+          "ms": 100
+        },
+        {
+          "id": "close-notes",
+          "action": "click",
+          "target": "toggle-details"
+        },
+        {
+          "id": "clear-pointer",
+          "action": "leave"
+        }
+      ]
+    },
+    {
+      "id": "entry-compact",
+      "title": "Entry desk · compact",
+      "note": "Review narrow admissions with the group notes kept open.",
+      "stage": "entry",
+      "viewport": {
+        "width": 560,
+        "height": 740
+      },
+      "steps": [
+        {
+          "id": "keep-notes",
+          "action": "click",
+          "target": "toggle-details"
+        },
+        {
+          "id": "read-notes",
+          "action": "settle",
+          "ms": 80
+        }
+      ]
+    },
+    {
+      "id": "gallery-guide",
+      "title": "Gallery · mounted legend",
+      "note": "Load the mounted document and highlight the first panel.",
+      "stage": "gallery",
+      "viewport": {
+        "width": 960,
+        "height": 740
+      },
+      "steps": [
+        {
+          "id": "highlight",
+          "action": "click",
+          "target": "highlight-plate"
+        },
+        {
+          "id": "keep-highlight",
+          "action": "settle",
+          "ms": 120
+        }
+      ]
+    },
+    {
+      "id": "gallery-reduced",
+      "title": "Gallery · reduced motion",
+      "note": "Inspect the same panel with the operating system motion setting enabled.",
+      "stage": "gallery",
+      "motion": "reduce",
+      "viewport": {
+        "width": 960,
+        "height": 740
+      },
+      "steps": [
+        {
+          "id": "highlight",
+          "action": "click",
+          "target": "highlight-plate"
+        }
+      ]
+    },
+    {
+      "id": "print-proof",
+      "title": "Print desk · registration",
+      "note": "Emulate print media and enable the registration overlay.",
+      "stage": "print",
+      "mode": "print",
+      "viewport": {
+        "width": 880,
+        "height": 820
+      },
+      "steps": [
+        {
+          "id": "add-marks",
+          "action": "click",
+          "target": "print-marks"
+        }
+      ]
+    },
+    {
+      "id": "print-screen",
+      "title": "Print desk · screen",
+      "note": "Review the press screen before registration marks are enabled.",
+      "stage": "print",
+      "viewport": {
+        "width": 1000,
+        "height": 750
+      },
+      "steps": []
+    }
+  ]
+}

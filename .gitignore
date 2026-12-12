@@ -1,0 +1,4 @@
+.atlas/
+dist/
+node_modules/
+*.log

@@ -1,0 +1,4 @@
+:root { font: 14px system-ui, sans-serif; color: #294e61; background: #e5eff1; }
+body { margin: 0; }
+.legend-ink { border-inline-start: 6px solid #246879; padding: 8px 12px; }
+.legend-ink p { margin: 4px 0; }

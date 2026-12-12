@@ -1,0 +1,50 @@
+/* Exhibition labels — all artwork is built from local CSS. */
+.availability, .gallery-accent {
+  background: #eff4e4;
+  color: var(--label-tone, var(--ink));
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.availability::before { content: "● "; color: #0b6852; }
+.entry-details { margin-top: 16px; padding: 12px; background: #e5e9de; border-radius: 9px; }
+.entry-details:not([hidden]) .late-note { color: #824322; }
+.note-foot { display: block; margin-top: 7px; color: #365451; }
+.overflow-card { border-color: #9d8861; }
+.desk-signal { color: var(--desk-tone, var(--signal)); padding-top: 6px; }
+[data-stage="entry"] { --desk-tone: #663d24; }
+@media (max-width: 650px) {
+  .desk-signal { border-top: 4px solid #9e6637; }
+  [data-stage="entry"] { --desk-tone: #133d75; }
+}
+.plate { margin: 0 0 12px; color: var(--ink); }
+.plate-image {
+  height: 120px;
+  border-radius: 6px;
+  background: linear-gradient(172deg, #e0ece7 28%, #58a2ab 31%, #284a68 85%);
+}
+.plate figcaption { padding: 8px 0; font-weight: 720; }
+.gallery-card.is-highlighted .plate { border: 3px solid #266b64; border-radius: 8px; }
+.gallery-card.is-highlighted .plate-image { animation: plate-glow 1s linear infinite; }
+@keyframes plate-glow { from { filter: brightness(1); } to { filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) {
+  .gallery-card.is-highlighted .plate-image { animation: none; }
+}
+.gallery-accent { display: block; margin-top: 12px; }
+[data-stage="gallery"] { --label-tone: #275858; }
+.legend-frame { display: block; border: 1px solid #9eb4bd; width: 100%; height: 96px; }
+.print-card { max-width: 680px; }
+.print-marks { border: 2px dashed #862e35; min-height: 34px; padding: 7px; margin-top: 14px; }
+.print-only { display: none; }
+.press-stripe { background: #f6e4ca; margin-top: 10px; padding: 12px; }
+@media print {
+  .print-only { display: block; color: #1d1d1d; font-weight: 650; }
+  .press-stripe { background: #fff; color: #332615; }
+  .print-marks:not([hidden]) { animation: press-register 800ms steps(1) infinite; }
+}
+@keyframes press-register {
+  from, to { outline-style: solid; outline-color: #b66d4c; }
+  50% { outline-style: dotted; outline-color: #8d3a29; }
+}
+.archived-price { color: #6d628a; text-decoration: line-through; }
+.east-exit { border-inline-start: 6px solid #50826e; }

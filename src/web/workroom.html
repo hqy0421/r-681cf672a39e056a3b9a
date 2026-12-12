@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>CssUsageAtlas</title>
+  <link rel="stylesheet" href="/web/workroom.css">
+  <script src="/web/app.js" type="module"></script>
+</head>
+<body>
+  <header class="masthead">
+    <a class="wordmark" href="/">Css<span>Usage</span>Atlas</a>
+    <span class="masthead-note">North bay exhibition</span>
+    <a class="jump-link" id="stage-link" href="/stage/folio/entry-desk" target="_blank" rel="noopener">Open source stage ↗</a>
+  </header>
+  <main class="workroom">
+    <section class="hero">
+      <div>
+        <h1>Style usage workroom</h1>
+        <p>Record an exhibition scene, locate the CSS it uses and proof the files that will ship.</p>
+      </div>
+      <div class="hero-stat" aria-live="off" id="source-stat"></div>
+    </section>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <section class="panel" aria-labelledby="capture-title">
+      <header class="panel-header"><h2 id="capture-title">Browser recordings</h2></header>
+      <form id="record" class="form-grid">
+        <label>Source revision<select id="version" required></select></label>
+        <label>Scene<select id="scenario" required></select></label>
+        <label>Width <span class="muted">px</span><input type="number" id="width" min="280" max="2560" required></label>
+        <label>Height <span class="muted">px</span><input type="number" id="height" min="260" max="1800" required></label>
+        <button type="submit">Record scene</button>
+      </form>
+      <p id="scenario-note" class="subtle"></p>
+      <div id="recordings"></div>
+      <div id="capture-detail"></div>
+    </section>
+    <section class="panel" aria-labelledby="usage-title">
+      <header class="panel-header">
+        <h2 id="usage-title">Rule usage matrix</h2>
+        <button type="button" class="secondary" id="inspect-selection">Inspect selected recordings</button>
+      </header>
+      <form id="matrix-filters" class="form-grid compact">
+        <label>Rule or context<input type="search" id="rule-search"></label>
+        <label>Source file<select id="file-filter"></select></label>
+        <label>Use in selected scenes<select id="use-filter"></select></label>
+        <button class="secondary" type="submit">Apply filters</button>
+      </form>
+      <div id="inventory"></div>
+      <div id="rule-detail"></div>
+    </section>
+    <section class="panel" aria-labelledby="revision-title">
+      <header class="panel-header"><h2 id="revision-title">Source revision review</h2></header>
+      <form id="revision" class="form-grid compact">
+        <label>Before<select id="before"></select></label>
+        <label>After<select id="after"></select></label>
+        <button class="secondary" type="submit">Compare revisions</button>
+      </form>
+      <div id="revision-result"></div>
+    </section>
+    <section class="panel" aria-labelledby="plan-title">
+      <header class="panel-header">
+        <h2 id="plan-title">Split plan &amp; proof</h2>
+        <span id="pin-count" class="muted">0 retained rules</span>
+      </header>
+      <form id="plan" class="form-grid compact">
+        <label>Scene gzip budget <span class="muted">bytes</span><input type="number" id="budget" min="100" max="500000" value="2000" required></label>
+        <button type="submit">Build plan from selection</button>
+      </form>
+      <div id="plans"></div>
+      <div id="plan-detail"></div>
+      <div id="proof-detail"></div>
+    </section>
+  </main>
+</body>
+</html>
